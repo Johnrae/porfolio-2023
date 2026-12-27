@@ -56,6 +56,22 @@ const frequencyMap: Record<string, number> = Object.fromEntries(
 
 const keyboard = Object.keys(KEY_NOTES)
 
+// Keys that change pitch without starting a note
+const MODIFIER_KEYS = ['q', 'w', 'e', 'r']
+
+// Browsers fire emulated mouse events after a tap; ignore them for this long
+const EMULATED_MOUSE_MS = 1000
+
+// On-screen key under a touch, if any (see KeyboardInstructions)
+const getTouchKey = (touch: Touch) =>
+  (touch.target as Element).closest<HTMLElement>('[data-synth-key]')?.dataset.synthKey
+
+const isLinkTouch = (touch: Touch) => (touch.target as Element).closest('a') !== null
+
+const isPadTouch = (touch: Touch) => !getTouchKey(touch) && !isLinkTouch(touch)
+
+const isSoundingTouch = (touch: Touch) => !isLinkTouch(touch) && !MODIFIER_KEYS.includes(getTouchKey(touch) ?? '')
+
 // Smooth gain transitions to avoid zipper noise
 const setGain = (node: GainNode, value: number, context: AudioContext) => {
   node.gain.setTargetAtTime(value, context.currentTime, 0.05)
@@ -200,7 +216,13 @@ const setupAudio = (): (() => void) => {
   tremolo.connect(output)
 
   // ── Playback control ────────────────────────────────────────────────────────
+  // Browsers start the context suspended until a user gesture; iOS also suspends it on interruptions
+  const resumeContext = () => {
+    if (context.state !== 'running') context.resume().catch(() => {})
+  }
+
   const play = () => {
+    resumeContext()
     source.gain.setTargetAtTime(0.5, context.currentTime, 0.01)
     reverbGate.gain.setTargetAtTime(1, context.currentTime, 0.01)
   }
@@ -210,7 +232,12 @@ const setupAudio = (): (() => void) => {
     reverbGate.gain.setTargetAtTime(0, context.currentTime, 0.02)
   }
 
-  const handleMouseDown = () => play()
+  let lastTouchTime = -Infinity
+  const isEmulatedMouse = () => performance.now() - lastTouchTime < EMULATED_MOUSE_MS
+
+  const handleMouseDown = () => {
+    if (!isEmulatedMouse()) play()
+  }
   const handleMouseUp = () => stop()
 
   // ── Spatial mixer ───────────────────────────────────────────────────────────
@@ -222,26 +249,39 @@ const setupAudio = (): (() => void) => {
   let rafId = 0
 
   const handleMouseMove = (e: MouseEvent) => {
+    if (isEmulatedMouse()) return
     mouseX = e.clientX / window.innerWidth
     mouseY = e.clientY / window.innerHeight
   }
 
   const handleTouchStart = (e: TouchEvent) => {
-    const touch = e.touches[0]
-    if (!touch) return
-    mouseX = touch.clientX / window.innerWidth
-    mouseY = touch.clientY / window.innerHeight
-    play()
+    lastTouchTime = performance.now()
+    for (const touch of Array.from(e.changedTouches)) {
+      const key = getTouchKey(touch)
+      if (key) {
+        pressKey(key)
+      } else if (isPadTouch(touch)) {
+        mouseX = touch.clientX / window.innerWidth
+        mouseY = touch.clientY / window.innerHeight
+        play()
+      }
+    }
   }
 
+  // One finger can steer the effects while another plays the on-screen keys
   const handleTouchMove = (e: TouchEvent) => {
-    const touch = e.touches[0]
+    const touch = Array.from(e.touches).find(isPadTouch)
     if (!touch) return
     mouseX = touch.clientX / window.innerWidth
     mouseY = touch.clientY / window.innerHeight
   }
 
-  const handleTouchEnd = () => stop()
+  const handleTouchEnd = (e: TouchEvent) => {
+    lastTouchTime = performance.now()
+    // iOS only unlocks audio on touchend, not touchstart
+    resumeContext()
+    if (!Array.from(e.touches).some(isSoundingTouch)) stop()
+  }
 
   const rafLoop = () => {
     const x = mouseX
@@ -291,36 +331,38 @@ const setupAudio = (): (() => void) => {
   rafId = requestAnimationFrame(rafLoop)
 
   // ── Keyboard ────────────────────────────────────────────────────────────────
-  const handleKeyDown = (e: KeyboardEvent) => {
-    if (e.key === 'q') {
+  const pressKey = (key: string) => {
+    if (key === 'q') {
       currentFreq *= SEMITONE_UP
       oscillator.frequency.value = currentFreq
       return
     }
 
-    if (e.key === 'w') {
+    if (key === 'w') {
       currentFreq *= SEMITONE_DOWN
       oscillator.frequency.value = currentFreq
       return
     }
 
-    if (e.key === 'e') {
+    if (key === 'e') {
       oscillator.frequency.value -= 2
       return
     }
 
-    if (e.key === 'r') {
+    if (key === 'r') {
       oscillator.frequency.value += 2
       return
     }
 
-    if (e.key in frequencyMap) {
-      currentFreq = frequencyMap[e.key]
+    if (key in frequencyMap) {
+      currentFreq = frequencyMap[key]
       oscillator.frequency.value = currentFreq
     }
 
     play()
   }
+
+  const handleKeyDown = (e: KeyboardEvent) => pressKey(e.key)
 
   const handleKeyUp = (e: KeyboardEvent) => {
     if (keyboard.includes(e.key)) {

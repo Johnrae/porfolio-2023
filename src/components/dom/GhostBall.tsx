@@ -4,7 +4,11 @@ import { useEffect, useRef } from 'react'
 const FOV_RAD = (75 * Math.PI) / 180
 const CAMERA_DIST = 5
 
-const computeRadius = () => window.innerHeight / 2 / Math.tan(FOV_RAD / 2) / CAMERA_DIST
+// Cap by viewport width so the ball doesn't cover most of the intro text on portrait phones
+const MAX_RADIUS_WIDTH_FRAC = 0.14
+
+const computeRadius = () =>
+  Math.min(window.innerHeight / 2 / Math.tan(FOV_RAD / 2) / CAMERA_DIST, window.innerWidth * MAX_RADIUS_WIDTH_FRAC)
 
 const TRAIL_LENGTH = 12
 const TRAIL_INTERVAL_MS = 30

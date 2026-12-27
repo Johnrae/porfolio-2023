@@ -13,13 +13,13 @@ function QuadrantHint({ label, sub, position }: QuadrantHintProps) {
       : position === 'tr'
         ? 'top-0 right-0 items-end text-right'
         : position === 'bl'
-          ? 'bottom-0 left-0 items-start text-left'
-          : 'bottom-0 right-0 items-end text-right'
+          ? 'bottom-0 max-md:bottom-44 left-0 items-start text-left'
+          : 'bottom-0 max-md:bottom-44 right-0 items-end text-right'
 
   return (
     <div className={`absolute flex flex-col gap-1 p-6 ${corner}`}>
       <span className='text-xs font-mono text-zinc-400 leading-none'>{label}</span>
-      <span className='text-[10px] font-mono text-zinc-600 leading-none'>{sub}</span>
+      <span className='text-[10px] font-mono text-zinc-600 max-md:text-zinc-400 leading-none'>{sub}</span>
     </div>
   )
 }

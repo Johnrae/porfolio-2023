@@ -23,11 +23,6 @@
     width: 100%;
     margin: 0;
     padding: 0;
-    /* Prevent text selection and scroll-drag conflicts on touch devices */
-    user-select: none;
-    -webkit-user-select: none;
-    /* Disable browser touch gestures (scroll, zoom) so drag tracks the ball */
-    touch-action: none;
     /* Remove the grey tap-highlight flash on mobile WebKit */
     -webkit-tap-highlight-color: transparent;
     cursor:

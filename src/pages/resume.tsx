@@ -194,7 +194,7 @@ function SectionHeader({
   rightValue?: string
 }) {
   return (
-    <div className='bg-[#f3f3f4] flex items-baseline gap-6 px-6 py-3 w-full'>
+    <div className='bg-[#f3f3f4] flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-6 px-4 sm:px-6 py-3 w-full'>
       <div className='flex items-baseline gap-4 flex-1'>
         <span className='text-sm tracking-[0.18em] uppercase shrink-0'>{label}</span>
         <span className='text-xl'>{value}</span>
@@ -202,7 +202,7 @@ function SectionHeader({
       {rightLabel && rightValue && (
         <div className='flex items-baseline gap-3'>
           <span className='text-sm tracking-[0.18em] uppercase shrink-0'>{rightLabel}</span>
-          <span className='text-xl text-right'>{rightValue}</span>
+          <span className='text-xl sm:text-right'>{rightValue}</span>
         </div>
       )}
     </div>
@@ -211,9 +211,9 @@ function SectionHeader({
 
 export default function ResumePage() {
   return (
-    <div className='min-h-screen bg-white text-black font-mono overflow-y-auto'>
+    <div className='min-h-dvh bg-white text-black font-mono'>
       <Nav />
-      <main className='max-w-4xl mx-auto px-8 pt-32 pb-24'>
+      <main className='max-w-4xl mx-auto px-5 sm:px-8 pt-16 sm:pt-32 pb-32 sm:pb-24'>
         {/* Summary */}
         <section className='mb-16'>
           <div className='flex flex-col items-center gap-2 mb-8 text-center'>
@@ -231,7 +231,7 @@ export default function ResumePage() {
         {/* Principles */}
         <section className='mb-16'>
           <SectionHeader label='SECTION:' value='Principles' />
-          <div className='pl-10 mt-4 space-y-6'>
+          <div className='pl-4 sm:pl-10 mt-4 space-y-6'>
             {PRINCIPLES.map((principle) => (
               <div key={principle.title} className=''>
                 <h3 className='text-sm font-bold mb-1'>{principle.title}</h3>
@@ -244,7 +244,7 @@ export default function ResumePage() {
         {/* How I work */}
         <section className='mb-16'>
           <SectionHeader label='SECTION:' value='How I Work' />
-          <div className='pl-10 mt-4 space-y-6'>
+          <div className='pl-4 sm:pl-10 mt-4 space-y-6'>
             {HOW_I_WORK.map((item) => (
               <div key={item.title}>
                 <h3 className='text-sm font-bold mb-1'>{item.title}</h3>
@@ -257,7 +257,7 @@ export default function ResumePage() {
         {/* Skills */}
         <section className='mb-16'>
           <SectionHeader label='SECTION:' value='Skills' />
-          <div className='pl-10 mt-4 flex flex-wrap gap-2'>
+          <div className='pl-4 sm:pl-10 mt-4 flex flex-wrap gap-2'>
             {SKILLS.map((skill) => (
               <span key={skill} className='text-xs border border-zinc-300 px-3 py-1.5'>
                 {skill}
@@ -272,14 +272,14 @@ export default function ResumePage() {
             {EXPERIENCE.map((entry) => (
               <div key={entry.company} className='flex flex-col gap-4'>
                 <SectionHeader label='COMPANY:' value={entry.company} rightLabel='ROLE:' rightValue={entry.role} />
-                <div className='pl-10 flex flex-col gap-3 text-sm'>
+                <div className='pl-4 sm:pl-10 flex flex-col gap-3 text-sm'>
                   <p className='leading-tight'>{entry.period}</p>
                   <p className='text-xs text-zinc-500 italic'>{entry.subtitle}</p>
                   <p className='text-zinc-600 leading-relaxed'>{entry.narrative}</p>
                   {entry.stack.length > 0 && (
                     <div className='flex flex-wrap gap-1.5'>
                       {entry.stack.map((tech) => (
-                        <span key={tech} className='text-[10px] border border-zinc-300 px-2 py-0.5'>
+                        <span key={tech} className='text-xs sm:text-[10px] border border-zinc-300 px-2 py-0.5'>
                           {tech}
                         </span>
                       ))}
@@ -294,7 +294,7 @@ export default function ResumePage() {
         {/* The Workshop */}
         <section className='mb-16'>
           <SectionHeader label='SECTION:' value='Electronics Projects' />
-          <div className='pl-10 space-y-6 pt-10'>
+          <div className='pl-4 sm:pl-10 space-y-6 pt-10'>
             {WORKSHOP_ITEMS.map((item) => (
               <div key={item.name} className='border-l-2 border-zinc-300 pl-6'>
                 <h3 className='text-sm font-bold mb-1'>{item.name}</h3>

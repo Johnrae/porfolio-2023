@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useCallback } from 'react'
-import { prepareWithSegments, layoutNextLine } from '@chenglou/pretext'
+import { clearCache, prepareWithSegments, layoutNextLine } from '@chenglou/pretext'
 import type { PreparedTextWithSegments, LayoutCursor } from '@chenglou/pretext'
 import { getBallRadius } from '@/components/dom/GhostBall'
 
@@ -9,13 +9,20 @@ const BLURB = `
   tube amplifiers, guitar pedals, and recording equipment from scratch.
 `
 
-const HINT = 'click anywhere to start the synth'
-
 const FONT_SIZE = 18
 const LINE_HEIGHT = 30
+const SHORT_LINE_HEIGHT = 25
 const FONT = `${FONT_SIZE}px 'Space Mono', ui-monospace, SFMono-Regular, Menlo, monospace`
 const BALL_PADDING = 12
 const MIN_SLOT_WIDTH = 40
+const MAX_TEXT_WIDTH = 560
+const SIDE_MARGIN = 24
+
+// Short viewports (landscape / small phones) start the text higher so it clears the nav.
+// Keep in sync with the max-height variant on the hint below.
+const SHORT_VIEWPORT_HEIGHT = 700
+const TOP_FRAC = 0.35
+const SHORT_TOP_FRAC = 0.25
 
 interface IntroBlurbProps {
   ballPosRef: React.MutableRefObject<{ x: number; y: number }>
@@ -65,19 +72,16 @@ export default function IntroBlurb({ ballPosRef, containerRef }: IntroBlurbProps
   const lastBallXRef = useRef(-999)
   const lastBallYRef = useRef(-999)
 
-  // Prepare text once on mount
-  useEffect(() => {
-    preparedRef.current = prepareWithSegments(BLURB, FONT)
-  }, [])
-
   const reflow = useCallback(
     (ballX: number, ballY: number) => {
       if (!preparedRef.current || !containerRef.current) return
 
       const rect = containerRef.current.getBoundingClientRect()
-      const maxWidth = Math.min(560, rect.width - 80)
+      const isShort = rect.height < SHORT_VIEWPORT_HEIGHT
+      const lineHeight = isShort ? SHORT_LINE_HEIGHT : LINE_HEIGHT
+      const maxWidth = Math.min(MAX_TEXT_WIDTH, rect.width - SIDE_MARGIN * 2)
       const startX = rect.left + (rect.width - maxWidth) / 2
-      const startY = rect.top + rect.height * 0.35
+      const startY = rect.top + rect.height * (isShort ? SHORT_TOP_FRAC : TOP_FRAC)
       const obstacleR = getBallRadius() + BALL_PADDING
 
       const result: RenderedLine[] = []
@@ -85,8 +89,8 @@ export default function IntroBlurb({ ballPosRef, containerRef }: IntroBlurbProps
       let y = startY
 
       while (true) {
-        const lineTop = y - LINE_HEIGHT * 0.8
-        const lineBottom = y + LINE_HEIGHT * 0.2
+        const lineTop = y - lineHeight * 0.8
+        const lineBottom = y + lineHeight * 0.2
 
         // Compute which horizontal interval the ball blocks for this line band
         const blocked = circleInterval(ballX, ballY, obstacleR, lineTop, lineBottom, 4, 4)
@@ -97,32 +101,54 @@ export default function IntroBlurb({ ballPosRef, containerRef }: IntroBlurbProps
 
         if (slots.length === 0) {
           // Entire line is blocked — skip without consuming text
-          y += LINE_HEIGHT
-          if (y > rect.bottom + LINE_HEIGHT) break
+          y += lineHeight
+          if (y > rect.bottom + lineHeight) break
           continue
         }
 
         // Flow text into each available slot on this line, left to right
-        let anyFit = false
+        let isDone = false
         for (const slot of slots) {
           const slotWidth = slot.right - slot.left
           const line = layoutNextLine(preparedRef.current, cursor, slotWidth)
-          if (line === null) break
+          if (line === null) {
+            isDone = true
+            break
+          }
+          // Beside the ball, leave the slot empty rather than split a word across it
+          if (blocked && line.end.graphemeIndex > 0) continue
           result.push({ text: line.text, x: slot.left, y })
           cursor = line.end
-          anyFit = true
         }
 
-        if (!anyFit) break
+        if (isDone) break
 
-        y += LINE_HEIGHT
-        if (y > rect.bottom + LINE_HEIGHT) break
+        y += lineHeight
+        if (y > rect.bottom + lineHeight) break
       }
 
       setLines(result)
     },
     [containerRef],
   )
+
+  // Prepare text on mount, then re-measure once the web font replaces the fallback
+  useEffect(() => {
+    let isCancelled = false
+    const prepare = () => {
+      if (isCancelled) return
+      preparedRef.current = prepareWithSegments(BLURB, FONT)
+      reflow(lastBallXRef.current, lastBallYRef.current)
+    }
+    prepare()
+    document.fonts.load(FONT).then(() => {
+      clearCache()
+      prepare()
+    }, prepare)
+    return () => {
+      isCancelled = true
+    }
+  }, [reflow])
 
   // Drive reflow from a rAF loop reading the ball's smoothed physics position
   useEffect(() => {
@@ -163,8 +189,9 @@ export default function IntroBlurb({ ballPosRef, containerRef }: IntroBlurbProps
           {line.text}
         </span>
       ))}
-      <span className='absolute font-mono text-zinc-400 tracking-widest uppercase top-50 left-1/2 -translate-1/2'>
-        {HINT}
+      <span className='absolute font-mono text-zinc-400 tracking-widest uppercase text-center w-max max-w-[calc(100%-3rem)] top-[min(12.5rem,calc(35%-4.5rem))] [@media(max-height:699.98px)]:top-[calc(25%-4.5rem)] left-1/2 -translate-1/2 max-md:text-sm'>
+        <span className='pointer-coarse:hidden'>click</span>
+        <span className='hidden pointer-coarse:inline'>tap</span> anywhere to start the synth
       </span>
     </div>
   )

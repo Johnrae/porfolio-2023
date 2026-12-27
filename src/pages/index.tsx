@@ -18,7 +18,7 @@ export default function Page() {
   return (
     <div
       ref={containerRef}
-      className='w-screen h-screen fixed inset-0 z-10 bg-white overflow-hidden'
+      className='w-full h-dvh fixed inset-0 z-10 bg-white overflow-hidden touch-none select-none'
       onClick={handleClick}>
       <div onClick={(e) => e.stopPropagation()}>
         <Nav />

@@ -30,18 +30,18 @@ export default function SynthPage() {
   }, [router])
 
   return (
-    <>
-      <div className='w-screen h-screen fixed z-10 top-0 left-0 overflow-hidden'>
+    <div className='touch-none select-none'>
+      <div className='w-full h-dvh fixed z-10 top-0 left-0 overflow-hidden'>
         <Scene>
           <Backdrop />
           <Blob />
         </Scene>
       </div>
       <QuadrantOverlay />
-      <div className='fixed bottom-6 left-1/2 -translate-x-1/2 z-20 pointer-events-none'>
+      <div className='fixed bottom-6 inset-x-2 md:inset-x-auto md:left-1/2 md:-translate-x-1/2 z-20 pointer-events-none pointer-coarse:pointer-events-auto'>
         <KeyboardInstructions />
       </div>
-    </>
+    </div>
   )
 }
 
