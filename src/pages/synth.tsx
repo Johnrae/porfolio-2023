@@ -38,7 +38,7 @@ export default function SynthPage() {
         </Scene>
       </div>
       <QuadrantOverlay />
-      <div className='fixed bottom-6 inset-x-2 md:inset-x-auto md:left-1/2 md:-translate-x-1/2 z-20 pointer-events-none pointer-coarse:pointer-events-auto'>
+      <div className='fixed bottom-6 inset-x-2 md:inset-x-auto md:left-1/2 md:-translate-x-1/2 z-20 pointer-events-none'>
         <KeyboardInstructions />
       </div>
     </div>

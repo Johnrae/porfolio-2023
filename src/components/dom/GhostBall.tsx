@@ -4,7 +4,6 @@ import { useEffect, useRef } from 'react'
 const FOV_RAD = (75 * Math.PI) / 180
 const CAMERA_DIST = 5
 
-// Cap by viewport width so the ball doesn't cover most of the intro text on portrait phones
 const MAX_RADIUS_WIDTH_FRAC = 0.14
 
 const computeRadius = () =>

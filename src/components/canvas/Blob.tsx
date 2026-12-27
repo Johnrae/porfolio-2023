@@ -36,7 +36,6 @@ export default function Blob() {
     }
     const onUp = () => {
       isMouseDownRef.current = false
-      // A finger can lift anywhere, so don't rely on the mesh's own onPointerUp to shrink back
       setActive(false)
     }
     window.addEventListener('mousedown', onDown)

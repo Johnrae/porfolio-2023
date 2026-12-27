@@ -56,21 +56,18 @@ const frequencyMap: Record<string, number> = Object.fromEntries(
 
 const keyboard = Object.keys(KEY_NOTES)
 
-// Keys that change pitch without starting a note
-const MODIFIER_KEYS = ['q', 'w', 'e', 'r']
-
-// Browsers fire emulated mouse events after a tap; ignore them for this long
 const EMULATED_MOUSE_MS = 1000
 
-// On-screen key under a touch, if any (see KeyboardInstructions)
-const getTouchKey = (touch: Touch) =>
-  (touch.target as Element).closest<HTMLElement>('[data-synth-key]')?.dataset.synthKey
+const getSynthKey = (target: EventTarget | null) =>
+  (target as Element | null)?.closest?.<HTMLElement>('[data-synth-key]')?.dataset.synthKey
 
-const isLinkTouch = (touch: Touch) => (touch.target as Element).closest('a') !== null
+const isLink = (target: EventTarget | null) => Boolean((target as Element | null)?.closest?.('a'))
 
-const isPadTouch = (touch: Touch) => !getTouchKey(touch) && !isLinkTouch(touch)
+const isPadTouch = ({ target }: Touch) => !getSynthKey(target) && !isLink(target)
 
-const isSoundingTouch = (touch: Touch) => !isLinkTouch(touch) && !MODIFIER_KEYS.includes(getTouchKey(touch) ?? '')
+const isNoteTouch = ({ target }: Touch) => (getSynthKey(target) ?? '') in frequencyMap
+
+const isSoundingTouch = (touch: Touch) => isPadTouch(touch) || isNoteTouch(touch)
 
 // Smooth gain transitions to avoid zipper noise
 const setGain = (node: GainNode, value: number, context: AudioContext) => {
@@ -216,7 +213,6 @@ const setupAudio = (): (() => void) => {
   tremolo.connect(output)
 
   // ── Playback control ────────────────────────────────────────────────────────
-  // Browsers start the context suspended until a user gesture; iOS also suspends it on interruptions
   const resumeContext = () => {
     if (context.state !== 'running') context.resume().catch(() => {})
   }
@@ -235,10 +231,21 @@ const setupAudio = (): (() => void) => {
   let lastTouchTime = -Infinity
   const isEmulatedMouse = () => performance.now() - lastTouchTime < EMULATED_MOUSE_MS
 
-  const handleMouseDown = () => {
-    if (!isEmulatedMouse()) play()
+  let isMouseHeld = false
+
+  const handleMouseDown = (e: MouseEvent) => {
+    if (isEmulatedMouse() || isLink(e.target)) return
+    isMouseHeld = true
+    const key = getSynthKey(e.target)
+    if (key) pressKey(key)
+    else play()
   }
-  const handleMouseUp = () => stop()
+
+  const handleMouseUp = () => {
+    if (!isMouseHeld) return
+    isMouseHeld = false
+    stop()
+  }
 
   // ── Spatial mixer ───────────────────────────────────────────────────────────
   // The mousemove listener does the absolute minimum: store raw coordinates.
@@ -257,7 +264,7 @@ const setupAudio = (): (() => void) => {
   const handleTouchStart = (e: TouchEvent) => {
     lastTouchTime = performance.now()
     for (const touch of Array.from(e.changedTouches)) {
-      const key = getTouchKey(touch)
+      const key = getSynthKey(touch.target)
       if (key) {
         pressKey(key)
       } else if (isPadTouch(touch)) {
@@ -268,7 +275,6 @@ const setupAudio = (): (() => void) => {
     }
   }
 
-  // One finger can steer the effects while another plays the on-screen keys
   const handleTouchMove = (e: TouchEvent) => {
     const touch = Array.from(e.touches).find(isPadTouch)
     if (!touch) return
@@ -278,9 +284,14 @@ const setupAudio = (): (() => void) => {
 
   const handleTouchEnd = (e: TouchEvent) => {
     lastTouchTime = performance.now()
-    // iOS only unlocks audio on touchend, not touchstart
     resumeContext()
-    if (!Array.from(e.touches).some(isSoundingTouch)) stop()
+    const heldTouches = Array.from(e.touches)
+    if (!heldTouches.some(isSoundingTouch)) {
+      stop()
+      return
+    }
+    const heldNote = heldTouches.filter(isNoteTouch).at(-1)
+    if (heldNote && Array.from(e.changedTouches).some(isNoteTouch)) pressKey(getSynthKey(heldNote.target)!)
   }
 
   const rafLoop = () => {
